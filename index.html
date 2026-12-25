@@ -161,14 +161,16 @@ const fala=window.speechSynthesis;let voz;
 function acharVoz(){if(!fala)return;const v=fala.getVoices().filter(v=>/^pt/i.test(v.lang)),br=v.filter(v=>/br/i.test(v.lang));voz=br.find(v=>/natural/i.test(v.name))||br.find(v=>/google|luciana/i.test(v.name))||br[0]||v[0];if(voz)$('#aviso').hidden=true}
 if(fala){acharVoz();fala.addEventListener('voiceschanged',acharVoz)}
 setTimeout(()=>{acharVoz();if(!voz){$('#aviso').textContent='Este navegador não tem voz em português. Abra no Chrome, no Safari ou no Edge.';$('#aviso').hidden=false}},2500);
-let atual;function dizer(t){return new Promise(ok=>{if(!fala||!voz)return setTimeout(ok,900);const u=atual=new SpeechSynthesisUtterance(t);u.voice=voz;u.lang=voz.lang;u.rate=.95;
-  const fim=()=>{clearTimeout(g);ok()},g=setTimeout(fim,7000);u.onend=u.onerror=fim;fala.speak(u)})}
+let atual;function dizer(t,curto){return new Promise(ok=>{if(!fala||!voz)return setTimeout(ok,900);const u=atual=new SpeechSynthesisUtterance(t);u.voice=voz;u.lang=voz.lang;u.rate=1.05;
+  const fim=()=>{clearTimeout(g);ok()},g=setTimeout(fim,7000);u.onend=u.onerror=fim;
+  // a voz fica em silêncio um tempo depois do número; não espera por isso
+  if(curto){u.onstart=()=>setTimeout(fim,1000);setTimeout(fim,2500)}fala.speak(u)})}
 // iPhone só libera a voz se ela for usada dentro de um toque
-let solta=false;function soltarVoz(){audio();if(solta||!fala)return;solta=true;try{const u=new SpeechSynthesisUtterance('.');u.volume=0;u.lang='pt-BR';fala.speak(u)}catch{}}
+let solta=false;function soltarVoz(){audio();if(solta||!fala)return;solta=true;try{const u=new SpeechSynthesisUtterance('');u.volume=0;u.lang='pt-BR';fala.speak(u)}catch{}}
 addEventListener('click',soltarVoz,true);addEventListener('keydown',soltarVoz,true);
 // pergunta na própria página: alguns navegadores bloqueiam a janela confirm()
 function perguntar(t,sim){return new Promise(ok=>{const d=el('dialog','perg'),y=el('button','ouro',sim),n=el('button','','Cancelar'),b=el('div');b.append(y,n);d.append(el('p','',t),b);document.body.append(d);y.onclick=()=>d.close('s');n.onclick=()=>d.close();d.onclose=()=>{ok(d.returnValue==='s');d.remove()};d.showModal()})}
-const cantar=n=>dizer(String(n));
+const cantar=n=>dizer(String(n),true);
 // ---- tela ----
 function montar(){const p=$('#painel');p.replaceChildren();for(let c=0;c<5;c++){p.append(el('div','lt',LETRAS[c]));const a=c*15+1,b=c===4?st.max:a+14;for(let n=a;n<=b;n++){const q=el('div','q',n);q.dataset.n=n;q.style.gridColumn=(n-a)%10+2;p.append(q)}}}
 function pintar(){const s=new Set(st.saidas),u=st.saidas.at(-1);document.querySelectorAll('.q').forEach(q=>{const n=+q.dataset.n;q.classList.toggle('s',s.has(n));q.classList.toggle('u',n===u)});
@@ -184,7 +186,7 @@ async function sortear(){if(ocupado||st.saidas.length>=st.max)return;clearTimeou
     const o=Globo.boca(),g=$('#grande'),b=bola(n);g.append(b);Globo.limpar();const D=b.offsetWidth,cx=innerWidth/2,cy=innerHeight/2,em=(x,y,d,a)=>`translate(${x-cx}px,${y-cy}px) scale(${d/D}) rotate(${a}deg)`;
     g.firstElementChild.animate([{opacity:0},{opacity:1}],{duration:500,fill:'forwards'});
     await b.animate([{transform:em(o.x,o.y,o.d,-540)},{transform:em(cx,cy,D*1.05,8),offset:.8},{transform:em(cx,cy,D,0)}],{duration:850,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'}).finished;
-    nota(784,0,.35,.2);nota(1175,.09,.5,.18);st.saidas.push(n);gravar();await cantar(n);await espere(450);
+    nota(784,0,.35,.2);nota(1175,.09,.5,.18);st.saidas.push(n);gravar();await cantar(n);await espere(250);
     pintar();const a=$('#ultima>.bola').getBoundingClientRect();$('#ultima>.bola').style.visibility='hidden';
     g.firstElementChild.animate([{opacity:1},{opacity:0}],{duration:380,fill:'forwards'});
     await b.animate([{transform:em(cx,cy,D,0)},{transform:em(a.left+a.width/2,a.top+a.height/2,a.width,0)}],{duration:380,easing:'ease-in',fill:'forwards'}).finished
